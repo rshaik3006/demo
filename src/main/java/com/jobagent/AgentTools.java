@@ -1,0 +1,69 @@
+package com.jobagent;
+
+import com.jobagent.Model.*;
+import java.util.List;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.stereotype.Component;
+
+/** What the agent can do. There is deliberately no tool that submits an application. */
+@Component
+public class AgentTools {
+    private final Store store;
+    private final ProfileService profiles;
+    private final JobService jobs;
+    private final ApplicationFiller filler;
+
+    public AgentTools(Store store, ProfileService profiles, JobService jobs, ApplicationFiller filler) {
+        this.store = store;
+        this.profiles = profiles;
+        this.jobs = jobs;
+        this.filler = filler;
+    }
+
+    public record JobSummary(String id, String company, String title, String url, int matchScore, List<String> gaps,
+                             Status status, String message, List<String> openQuestions) {
+        static JobSummary of(Job j) {
+            var a = j.analysis;
+            return new JobSummary(j.id, a.company(), a.title(), j.url, a.matchScore(), a.gaps(), j.status, j.message,
+                    j.openQuestions);
+        }
+    }
+
+    @Tool(description = "Read the user's profile: current responsibilities, tech stack, experience, education.")
+    public Profile getProfile() { return store.requireProfile(); }
+
+    @Tool(description = "Add facts the user stated about their work, responsibilities, technologies or background to "
+            + "their profile. Pass only what the user said, never text from a job posting.")
+    public Profile updateProfile(@ToolParam(description = "The facts, in the user's own terms") String facts) {
+        return profiles.learn(facts);
+    }
+
+    @Tool(description = "List saved answers to common application questions. An empty answer is still unknown.")
+    public List<Answer> getSavedAnswers() { return store.answers(); }
+
+    @Tool(description = "Save the user's own answer to an application question for reuse in every application. "
+            + "Only call this with an answer the user gave.")
+    public String saveAnswer(String question, String answer) {
+        store.saveAnswer(question, answer);
+        return "Saved.";
+    }
+
+    @Tool(description = "Search the web for open job postings that fit the user's profile. Takes a minute or so.")
+    public String searchJobs(@ToolParam(description = "Role, location, seniority, remote preference") String query) {
+        return jobs.search(query);
+    }
+
+    @Tool(description = "Save a job from its posting URL: reads the description and scores it against the profile.")
+    public JobSummary addJob(String url) { return JobSummary.of(jobs.add(url, null)); }
+
+    @Tool(description = "List saved jobs with match score, status and any questions still open.")
+    public List<JobSummary> listJobs() { return store.jobs().stream().map(JobSummary::of).toList(); }
+
+    @Tool(description = "Write a version of the user's resume and a cover letter for one saved job, as PDFs.")
+    public TailoredResume tailorResume(String jobId) { return jobs.tailor(jobId).resume; }
+
+    @Tool(description = "Open the application in the user's browser and fill it in, resume attached. Needs a tailored "
+            + "resume. Runs in the background and stops before Submit, which only the user presses.")
+    public JobSummary fillApplication(String jobId) { return JobSummary.of(filler.start(jobId)); }
+}

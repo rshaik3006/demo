@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body><h1>Backend Engineer at Acme</h1><p>We need Java, Kafka and Rust.</p>
+<div id="landing"><button onclick="landing.hidden=true;f.hidden=false">Apply now</button></div>
+<form id="f" hidden action="/submitted" method="post">
+<div id="p1">
+ <label for="n">Full name *</label><input id="n" name="n" required>
+ <label for="em">Email *</label><input id="em" type="email" name="em" required>
+ <div><label for="cv">Resume/CV *</label><input id="cv" type="file" name="cv" style="opacity:0;width:1px;height:1px"></div>
+ <label for="c">Country *</label><select id="c" name="c"><option value="">Select...</option><option value="ca">Canada</option><option value="us">United States</option></select>
+ <fieldset><legend>Do you require visa sponsorship? *</legend><label><input type="radio" name="v" value="1">Yes</label><label><input type="radio" name="v" value="0">No</label></fieldset>
+ <label id="hl">Highest degree *</label>
+ <input id="deg" role="combobox" aria-labelledby="hl" aria-required="true" autocomplete="off">
+ <ul id="ol" hidden><li role="option">Bachelor's</li><li role="option">Master's</li></ul>
+ <button type="button" onclick="p1.hidden=true;p2.hidden=false">Next</button>
+</div>
+<div id="p2" hidden>
+ <label for="why">Why Acme?</label><textarea id="why" name="why"></textarea>
+ <label for="sal">Desired salary</label><input id="sal" name="sal">
+ <label><input id="ok" type="checkbox" name="ok">I certify that this is true</label>
+ <button type="submit">Submit application</button>
+</div>
+</form>
+<script>
+const deg=document.getElementById('deg'),ol=document.getElementById('ol');
+deg.onclick=()=>ol.hidden=false;deg.onkeydown=e=>{if(e.key==='Escape')ol.hidden=true};
+ol.onclick=e=>{deg.dataset.chosen=e.target.textContent;deg.value='';ol.hidden=true};
+</script></body></html>

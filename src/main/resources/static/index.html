@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Agent</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f6;--card:#fff;--ink:#1a211e;--dim:#5d6963;--line:#d9dedb;--accent:#14694a;--on:#fff;--bad:#b42318;--mine:#e3f0ea}
+@media(prefers-color-scheme:dark){:root{--bg:#131715;--card:#1c211f;--ink:#e7ece9;--dim:#9caaa3;--line:#333b37;--accent:#6fcfa6;--on:#0c1f17;--bad:#ff9a8f;--mine:#21382e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{padding:16px 24px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:19px;margin:0}h2{font-size:16px;margin:0 0 10px}h3{font-size:15px;margin:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;padding:20px 24px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:20px}
+.dim{color:var(--dim)}.bad{color:var(--bad)}.small{font-size:13px}
+button,.btn{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,textarea{font:inherit;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.row>input{flex:1;width:auto;min-width:180px}
+#log{height:min(50vh,480px);overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 12px;border-radius:8px;max-width:92%}
+.msg.me{background:var(--mine);align-self:flex-end}.msg.it{border:1px solid var(--line);align-self:flex-start}
+.job{border-top:1px solid var(--line);padding:14px 0}.job:first-child{border:0;padding-top:0}
+.job header{all:unset;display:flex;justify-content:space-between;gap:12px}
+ul{margin:6px 0;padding-left:20px}details{margin-top:8px}summary{cursor:pointer}
+label{display:block;margin-top:10px}
+#error{margin:12px 24px 0}#error:empty{display:none}
+</style>
+</head>
+<body>
+<header><h1>Job Agent</h1><span class="dim small">Runs on this computer. You press Submit.</span></header>
+<p id="error" class="bad" role="alert"></p>
+<main>
+<div>
+  <section>
+    <h2>Ask the agent</h2>
+    <div id="log" aria-live="polite"></div>
+    <form id="chat"><textarea id="say" rows="3" aria-label="Message" placeholder="Find remote senior Java roles, then apply to the best match"></textarea>
+    <div class="row"><button class="main">Send</button></div></form>
+  </section>
+  <section>
+    <h2>Your profile</h2>
+    <div id="profile"></div>
+    <label>Import a resume (.pdf, .docx, .txt)<input type="file" id="resume" accept=".pdf,.docx,.txt,.md"></label>
+    <form id="notes"><label>What do you do at work now?<textarea id="note" rows="3" placeholder="I lead payment API development on Spring Boot and Kafka, on call every third week"></textarea></label>
+    <div class="row"><button>Add to profile</button></div></form>
+    <details><summary>Edit the profile as JSON</summary><textarea id="raw" rows="16" spellcheck="false" aria-label="Profile JSON"></textarea><div class="row"><button id="saveRaw" type="button">Save profile</button></div></details>
+  </section>
+</div>
+<div>
+  <section>
+    <h2>Jobs</h2>
+    <form id="add"><div class="row" style="margin:0 0 14px"><input id="url" type="url" required aria-label="Job posting URL" placeholder="Paste a job posting URL"><button>Add job</button></div></form>
+    <div id="jobs"></div>
+  </section>
+  <section>
+    <h2>Answers for every application</h2>
+    <p class="dim small">These are never guessed. Blank ones are left for you on the form.</p>
+    <div id="answers"></div>
+  </section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+const list = items => el('ul', {}, ...items.map(t => el('li', { textContent: t })));
+
+async function api(path, options = {}) {
+  if (options.json) { options.body = JSON.stringify(options.json); options.headers = { 'Content-Type': 'application/json' }; options.method ??= 'POST'; }
+  const r = await fetch('/api' + path, options), body = await r.text();
+  const data = body ? JSON.parse(body) : null;
+  if (!r.ok) throw new Error(data?.error || 'Request failed (' + r.status + ')');
+  return data;
+}
+async function busy(button, label, work) {
+  const old = button.textContent; button.disabled = true; button.textContent = label; $('error').textContent = '';
+  try { await work(); } catch (e) { $('error').textContent = e.message; }
+  finally { button.disabled = false; button.textContent = old; }
+}
+
+async function loadProfile() {
+  const p = await api('/profile');
+  $('raw').value = p ? JSON.stringify(p, null, 2) : '';
+  $('profile').replaceChildren(...(p ? [
+    el('h3', { textContent: p.fullName }), el('div', { className: 'dim', textContent: p.headline }),
+    p.currentResponsibilities.length ? list(p.currentResponsibilities) : null,
+    ...p.skills.map(g => el('div', { className: 'small', textContent: g.category + ': ' + g.items.join(', ') })),
+  ].filter(Boolean) : [el('p', { className: 'dim', textContent: 'Import your resume to begin.' })]));
+}
+
+async function loadAnswers() {
+  $('answers').replaceChildren(...(await api('/answers')).map(answerRow));
+}
+function answerRow(a) {
+  const input = el('input', { value: a.answer });
+  input.onchange = () => api('/answers', { json: { question: a.question, answer: input.value } }).catch(e => $('error').textContent = e.message);
+  return el('label', { textContent: a.question }, input);
+}
+
+const STATUS = { SAVED: 'Saved', TAILORED: 'Resume ready', FILLING: 'Filling in', NEEDS_ANSWERS: 'Needs you', READY_TO_SUBMIT: 'Ready to submit', SUBMITTED: 'Submitted', FAILED: 'Stopped' };
+let shown = '';
+async function loadJobs(force) {
+  const jobs = await api('/jobs'), key = JSON.stringify(jobs);
+  if (!force && (key === shown || $('jobs').contains(document.activeElement))) return;
+  shown = key;
+  $('jobs').replaceChildren(...(jobs.length ? jobs.map(jobCard) : [el('p', { className: 'dim', textContent: 'No jobs yet. Ask the agent to search, or paste a URL.' })]));
+}
+function jobCard(j) {
+  const a = j.analysis, act = (text, label, path, cls = '') => {
+    const b = el('button', { textContent: text, className: cls });
+    b.onclick = () => busy(b, label, async () => { await api('/jobs/' + j.id + path, { method: 'POST' }); await loadJobs(true); });
+    return b;
+  };
+  const pdf = (name, text) => el('a', { className: 'btn', href: `/api/jobs/${j.id}/${name}.pdf`, target: '_blank', textContent: text });
+  const more = el('details', {}, el('summary', { textContent: 'Match details' }), el('p', { textContent: a.summary }),
+    el('strong', { textContent: 'Strengths' }), list(a.strengths), el('strong', { textContent: 'Gaps' }), list(a.gaps));
+  if (j.resume) {
+    more.append(el('strong', { textContent: 'Resume changes' }), list(j.resume.changes));
+    if (j.resume.removedByFactCheck.length) more.append(el('strong', { textContent: 'Removed by the fact check' }), list(j.resume.removedByFactCheck));
+  }
+  return el('article', { className: 'job' },
+    el('header', {}, el('div', {}, el('h3', { textContent: a.title }), el('div', { className: 'dim', textContent: [a.company, a.location].filter(Boolean).join(', ') })),
+      el('div', {}, el('strong', { textContent: a.matchScore + '% match' }), el('div', { className: 'small', textContent: STATUS[j.status] }))),
+    j.message ? el('p', { className: j.status === 'FAILED' ? 'bad' : '', textContent: j.message }) : null,
+    ...j.openQuestions.map(q => answerRow({ question: q, answer: '' })),
+    el('div', { className: 'row' },
+      act(j.resume ? 'Tailor again' : 'Tailor resume', 'Tailoring...', '/tailor', j.resume ? '' : 'main'),
+      j.resume && j.url && j.status !== 'SUBMITTED' ? act(j.status === 'TAILORED' ? 'Fill application' : 'Fill again', 'Starting...', '/fill', 'main') : null,
+      j.resume ? pdf('resume', 'Resume') : null, j.resume?.coverLetter ? pdf('cover-letter', 'Cover letter') : null,
+      ['READY_TO_SUBMIT', 'NEEDS_ANSWERS'].includes(j.status) ? act('I submitted it', 'Saving...', '/submitted') : null),
+    more);
+}
+
+function say(who, text) { const m = el('div', { className: 'msg ' + who, textContent: text }); $('log').append(m); m.scrollIntoView({ block: 'nearest' }); return m; }
+$('chat').onsubmit = e => {
+  e.preventDefault(); const text = $('say').value.trim(); if (!text) return;
+  $('say').value = ''; say('me', text); const wait = say('it', 'Working...');
+  busy(e.submitter ?? e.target.querySelector('button'), 'Working...', async () => {
+    try { wait.textContent = (await api('/chat', { json: { text } })).text; } catch (x) { wait.remove(); $('say').value = text; throw x; }
+    await Promise.all([loadJobs(true), loadProfile(), loadAnswers()]);
+  });
+};
+$('say').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!$('chat').querySelector('button').disabled) $('chat').requestSubmit(); } };
+$('notes').onsubmit = e => { e.preventDefault(); busy(e.submitter, 'Adding...', async () => { await api('/profile/notes', { json: { text: $('note').value } }); $('note').value = ''; await loadProfile(); }); };
+$('add').onsubmit = e => { e.preventDefault(); busy(e.submitter, 'Reading...', async () => { await api('/jobs', { json: { url: $('url').value } }); $('url').value = ''; await loadJobs(true); }); };
+$('resume').onchange = async () => {
+  const f = $('resume').files[0]; if (!f) return; const body = new FormData(); body.append('file', f);
+  $('error').textContent = ''; $('profile').textContent = 'Reading your resume...';
+  try { await api('/profile/resume', { method: 'POST', body }); } catch (e) { $('error').textContent = e.message; }
+  $('resume').value = ''; loadProfile();
+};
+$('saveRaw').onclick = e => busy(e.target, 'Saving...', async () => { await api('/profile', { method: 'PUT', json: JSON.parse($('raw').value) }); await loadProfile(); });
+Promise.all([loadProfile(), loadAnswers(), loadJobs(true)]).catch(e => $('error').textContent = e.message);
+setInterval(() => loadJobs().catch(() => {}), 3000);
+</script>
+</body>
+</html>

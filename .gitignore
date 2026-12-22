@@ -1,0 +1,8 @@
+target/
+# Your resume, answers and applications live here. Never commit them.
+data/
+.env
+.idea/
+*.iml
+.vscode/
+.DS_Store
