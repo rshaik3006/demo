@@ -50,7 +50,7 @@ class AtsResumeTest {
                 List.of(new Project("Ledger", "Open source ledger.", List.of("Java"))), "Hello.", List.of(), List.of());
         var job = new JobAnalysis("Acme", "Java Engineer", "", "", List.of(), List.of(), 90, List.of(), List.of(), "",
                 "", "", WorkArrangement.REMOTE, Fit.YES, "");
-        var settings = new Settings(dir, "", "", 0, false,
+        var settings = new Settings(dir, "", "", "", "", 0, false,
                 new Settings.Browser(true, System.getenv("JOBAGENT_CHROMIUM")), null, null);
         var browser = new BrowserService(settings);
         try {

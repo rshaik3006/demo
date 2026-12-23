@@ -27,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Runs the real app and a real browser against a stub of the Claude API and a two-page application form. */
 @SpringBootTest(properties = {"spring.ai.anthropic.api-key=test", "jobagent.browser.headless=true",
+        "jobagent.light-model=claude-haiku-5-5",
         "jobagent.allow-private-urls=true"})
 class EndToEndTest {
     @TempDir static Path data;
@@ -164,6 +165,8 @@ class EndToEndTest {
         assertThat(job.openQuestions).containsExactlyInAnyOrder("Desired salary", "I certify that this is true");
         assertThat(submissions).hasValue(0);
 
+        assertThat(store.costs().byStep()).containsKeys("Tailoring resumes", "Filling forms");
+
         // Growing the list later also blocks a job that is already saved, here through its parent company.
         store.saveExclusions(new Exclusions(List.of("Umbrella"), List.of()));
         String id = job.id;
@@ -174,9 +177,13 @@ class EndToEndTest {
 
         assertThat(chat.send("What jobs do I have?")).isEqualTo("You have one job saved.");
         assertThat(requests.get(requests.size() - 1).toString()).contains("tool_result", "Acme");
+        assertThat(requests.get(requests.size() - 1).path("messages").toString()).contains("cache_control");
         assertThat(requests).allSatisfy(r -> {
-            assertThat(r.path("model").asString()).isEqualTo("claude-opus-5-6");
-            assertThat(r.path("output_config").path("effort").asString()).isEqualTo("medium");
+            // Only the resume itself gets the main model and the higher effort.
+            assertThat(r.path("model").asString()).isEqualTo(
+                    r.toString().contains("coverLetter: 150") ? "claude-opus-5-6" : "claude-haiku-5-5");
+            assertThat(r.path("output_config").path("effort").asString())
+                    .isEqualTo(r.toString().contains("coverLetter: 150") ? "medium" : "low");
             assertThat(r.has("temperature")).isFalse();
             assertThat(r.path("output_config").toString()).doesNotContain("int32");
         });

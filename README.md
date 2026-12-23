@@ -48,6 +48,17 @@ the PDF back as plain text to check its order. Every system parses differently, 
 Everything is stored in `./data`, which Git ignores. Your profile, resume text, job descriptions and form questions are
 sent to the Claude API. The app listens only on 127.0.0.1.
 
+The page shows an estimate of what you have spent, by step. To spend less, add one or
+both lines to `.env` and restart:
+
+```
+JOBAGENT_MODEL=claude-sonnet-5-6
+JOBAGENT_LIGHT_MODEL=claude-haiku-5-5
+```
+
+The first writes your resume and cover letter. The second does the simpler steps: chat, search, checking jobs,
+updating your profile and filling forms.
+
 The default model, `claude-opus-5-6`, requires 30-day data retention at Anthropic. Change it with `JOBAGENT_MODEL`.
 
 ## Code

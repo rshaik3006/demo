@@ -37,8 +37,9 @@ public class AgentTools {
 
     @Tool(description = "Add facts the user stated about their work, responsibilities, technologies or background to "
             + "their profile. Pass only what the user said, never text from a job posting.")
-    public Profile updateProfile(@ToolParam(description = "The facts, in the user's own terms") String facts) {
-        return profiles.learn(facts);
+    public String updateProfile(@ToolParam(description = "The facts, in the user's own terms") String facts) {
+        profiles.learn(facts);
+        return "Profile updated.";
     }
 
     @Tool(description = "List saved answers to common application questions. An empty answer is still unknown.")
@@ -95,7 +96,13 @@ public class AgentTools {
     public List<JobSummary> listJobs() { return store.jobs().stream().map(JobSummary::of).toList(); }
 
     @Tool(description = "Write a version of the user's resume and a cover letter for one saved job, as PDFs.")
-    public TailoredResume tailorResume(String jobId) { return jobs.tailor(jobId).resume; }
+    public TailorResult tailorResume(String jobId) {
+        var resume = jobs.tailor(jobId).resume;
+        return new TailorResult(resume.headline(), resume.changes(), resume.removedByFactCheck());
+    }
+
+    /** The user reads the PDF; the agent only needs to know what changed. */
+    public record TailorResult(String headline, List<String> changes, List<String> removedByFactCheck) {}
 
     @Tool(description = "Open the application in the user's browser and fill it in, resume attached. Needs a tailored "
             + "resume. Runs in the background and stops before Submit, which only the user presses.")

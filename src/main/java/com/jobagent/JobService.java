@@ -84,7 +84,7 @@ public class JobService {
         job.id = UUID.randomUUID().toString().substring(0, 8);
         job.url = hasUrl ? url.strip() : "";
         job.description = text;
-        job.analysis = claude.structured(ANALYZE, context(profile, text) + "\n<do_not_apply>\n"
+        job.analysis = claude.structured(Claude.Step.MATCH, ANALYZE, context(profile, text) + "\n<do_not_apply>\n"
                 + json.writeValueAsString(exclusions) + "\n</do_not_apply>\nRequired country: "
                 + (country.isEmpty() ? "none" : country), JobAnalysis.class);
         job.checkedCountry = country;
@@ -99,10 +99,10 @@ public class JobService {
         var profile = store.requireProfile();
         var guard = new FactGuard(json.writeValueAsString(profile), job.analysis.technologies());
         String prompt = context(profile, job.description);
-        var result = guard.check(claude.structured(TAILOR, prompt, TailoredDraft.class), profile);
+        var result = guard.check(claude.structured(Claude.Step.TAILOR, TAILOR, prompt, TailoredDraft.class), profile);
         if (!result.problems().isEmpty()) {
             // One more try with the exact problems. Whatever still fails is left off the resume.
-            result = guard.check(claude.structured(TAILOR, prompt + "\n\nA previous draft was rejected because the "
+            result = guard.check(claude.structured(Claude.Step.TAILOR, TAILOR, prompt + "\n\nA previous draft was rejected because the "
                     + "profile does not support these. Do not repeat them:\n- "
                     + String.join("\n- ", result.problems()), TailoredDraft.class), profile);
         }

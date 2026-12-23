@@ -66,6 +66,9 @@ public class ApiController {
     @PutMapping("/exclusions")
     void saveExclusions(@RequestBody Exclusions exclusions) { store.saveExclusions(exclusions); }
 
+    @GetMapping("/costs")
+    CostLog.Costs costs() { return store.costs(); }
+
     @GetMapping("/preferences")
     Preferences preferences() { return store.preferences(); }
 

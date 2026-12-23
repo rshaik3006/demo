@@ -11,6 +11,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -71,6 +72,15 @@ public class Store {
     }
 
     public synchronized void saveExclusions(Exclusions e) { write(dir.resolve("exclusions.json"), e); }
+
+    public synchronized CostLog.Costs costs() {
+        return read(dir.resolve("costs.json"), CostLog.Costs.class)
+                .orElseGet(() -> new CostLog.Costs(Map.of(), Map.of()));
+    }
+
+    public synchronized void addCost(String day, String step, double cost) {
+        write(dir.resolve("costs.json"), CostLog.plus(costs(), day, step, cost));
+    }
 
     public synchronized Preferences preferences() {
         return read(dir.resolve("preferences.json"), Preferences.class).orElse(defaults);

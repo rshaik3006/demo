@@ -238,7 +238,7 @@ public class ApplicationFiller {
                 + json.writeValueAsString(job.resume) + "\n</resume>\n<saved_answers>\n"
                 + json.writeValueAsString(answers) + "\n</saved_answers>\n<job_posting>\n" + job.description
                 + "\n</job_posting>\n<fields>\n" + json.writeValueAsString(questions) + "\n</fields>";
-        return claude.structured(PLAN, prompt, FillPlan.class).fields().stream()
+        return claude.structured(Claude.Step.FORM, PLAN, prompt, FillPlan.class).fields().stream()
                 .collect(Collectors.toMap(FieldValue::fieldId, Function.identity(), (a, b) -> a));
     }
 

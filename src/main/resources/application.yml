@@ -18,7 +18,9 @@ spring:
 jobagent:
   data-dir: ./data
   model: ${JOBAGENT_MODEL:claude-opus-5-6}
+  light-model: ${JOBAGENT_LIGHT_MODEL:${jobagent.model}}   # for the simpler steps
   effort: medium       # low | medium | high | xhigh | max
+  light-effort: low    # simpler steps: profile, chat, search, job checks, forms
   max-tokens: 16000
   allow-private-urls: false
   preferences:         # starting values; change them in the app

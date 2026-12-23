@@ -32,7 +32,7 @@ label{display:block;margin-top:10px}
 </style>
 </head>
 <body>
-<header><h1>Job Agent</h1><span class="dim small">Runs on this computer. You press Submit.</span></header>
+<header><h1>Job Agent</h1><span class="dim small">Runs on this computer. You press Submit.</span><details class="small" style="margin:0"><summary id="cost">Claude cost</summary><div id="steps"></div></details></header>
 <p id="error" class="bad" role="alert"></p>
 <main>
 <div>
@@ -106,6 +106,12 @@ async function loadProfile() {
   ].filter(Boolean) : [el('p', { className: 'dim', textContent: 'Import your resume to begin.' })]));
 }
 
+async function loadCosts() {
+  const c = await api('/costs'), usd = n => '$' + (n || 0).toFixed(2), sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const d = new Date(), today = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  $('cost').textContent = `Claude cost: about ${usd(c.byDay[today])} today, ${usd(sum(c.byDay))} in total`;
+  $('steps').replaceChildren(list(Object.entries(c.byStep).map(([k, v]) => k + ': ' + usd(v))), 'Estimated from list prices, without web search fees. Your Claude Console has the exact amount.');
+}
 async function loadPreferences() { const p = await api('/preferences'); $('remote').checked = p.remoteOnly; $('country').value = p.country; }
 $('prefs').onsubmit = e => { e.preventDefault(); busy(e.submitter, 'Saving...', async () => {
   await api('/preferences', { method: 'PUT', json: { remoteOnly: $('remote').checked, country: $('country').value } }); await loadPreferences();
@@ -184,7 +190,8 @@ $('resume').onchange = async () => {
 };
 $('saveRaw').onclick = e => busy(e.target, 'Saving...', async () => { await api('/profile', { method: 'PUT', json: JSON.parse($('raw').value) }); await loadProfile(); });
 Promise.all([loadProfile(), loadAnswers(), loadExclusions(), loadPreferences(), loadJobs(true)]).catch(e => $('error').textContent = e.message);
-setInterval(() => loadJobs().catch(() => {}), 3000);
+loadCosts().catch(() => {});
+setInterval(() => { loadJobs().catch(() => {}); loadCosts().catch(() => {}); }, 3000);
 </script>
 </body>
 </html>

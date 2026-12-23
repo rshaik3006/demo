@@ -39,7 +39,7 @@ public class ProfileService {
     public synchronized Profile learn(String material) {
         if (material.isBlank()) throw new IllegalArgumentException("There is no text to learn from.");
         String existing = store.profile().map(json::writeValueAsString).orElse("none");
-        var updated = claude.structured(SYSTEM, "<existing_profile>\n" + existing + "\n</existing_profile>\n"
+        var updated = claude.structured(Claude.Step.PROFILE, SYSTEM, "<existing_profile>\n" + existing + "\n</existing_profile>\n"
                 + "<new_material>\n" + material + "\n</new_material>", Profile.class);
         store.saveProfile(updated);
         return updated;
