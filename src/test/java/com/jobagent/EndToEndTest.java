@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Runs the real app and a real browser against a stub of the Claude API and a two-page application form. */
 @SpringBootTest(properties = {"spring.ai.anthropic.api-key=test", "jobagent.browser.headless=true",
-        "jobagent.light-model=claude-haiku-5-5",
+        "jobagent.model=claude-opus-5-6", "jobagent.light-model=claude-haiku-5-5",
         "jobagent.allow-private-urls=true"})
 class EndToEndTest {
     @TempDir static Path data;
