@@ -154,7 +154,7 @@ public class ApplicationFiller {
             page.waitForTimeout(1500);
             var pages = page.context().pages();
             if (pages.size() > before) { // the form opened in a new tab
-                page = pages.getLast();
+                page = pages.get(pages.size() - 1);
                 browser.replacePage(job.id, page);
             }
             BrowserService.settle(page);

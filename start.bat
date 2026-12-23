@@ -5,8 +5,8 @@ set "JV="
 for /f "tokens=3" %%v in ('java -version 2^>^&1 ^| findstr /i "version"') do if not defined JV set "JV=%%~v"
 for /f "delims=.-" %%m in ("%JV%") do set "JV=%%m"
 if not defined JV set "JV=0"
-if %JV% LSS 21 (
-  echo Java 21 or newer is needed. Install it from https://adoptium.net and run this again.
+if %JV% LSS 17 (
+  echo Java 17 or newer is needed. Install it from https://adoptium.net and run this again.
   pause
   exit /b 1
 )

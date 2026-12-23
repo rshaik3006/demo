@@ -14,7 +14,7 @@
   <name>job-agent</name>
   <description>Local Spring AI agent that tailors your resume and fills in job applications</description>
   <properties>
-    <java.version>21</java.version>
+    <java.version>17</java.version>
     <spring-ai.version>2.1.1</spring-ai.version>
     <playwright.version>1.66.1</playwright.version>
   </properties>

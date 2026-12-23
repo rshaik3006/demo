@@ -95,7 +95,7 @@ class EndToEndTest {
                 if (l.startsWith("Full name")) return new FieldValue(f.id(), "Sam Lee", Source.PROFILE);
                 if (l.startsWith("Email")) return new FieldValue(f.id(), "sam@example.com", Source.PROFILE);
                 if (l.startsWith("Country")) return new FieldValue(f.id(), "Canada", Source.PROFILE);
-                if (l.startsWith("Highest")) return new FieldValue(f.id(), f.options().getLast(), Source.PROFILE);
+                if (l.startsWith("Highest")) return new FieldValue(f.id(), f.options().get(f.options().size() - 1), Source.PROFILE);
                 if (l.startsWith("Why")) return new FieldValue(f.id(), "I like payments.", Source.WRITTEN);
                 if (l.startsWith("Do you require")) return new FieldValue(f.id(), "No",
                         prompt.contains("No sponsorship needed") ? Source.SAVED_ANSWER : Source.PROFILE);
@@ -132,11 +132,11 @@ class EndToEndTest {
     void tailorsFillsAndStopsBeforeSubmit() throws Exception {
         profiles.importResume("cv.txt", "Sam Lee, engineer".getBytes());
         var job = jobs.add(base + "/job", null);
-        assertThat(requests.getLast().toString()).contains("Required country: Canada");
+        assertThat(requests.get(requests.size() - 1).toString()).contains("Required country: Canada");
         assertThat(job.description).contains("Java, Kafka and Rust");
 
         job = jobs.tailor(job.id);
-        assertThat(job.resume.skills().getFirst().items()).containsExactly("Kafka", "Java");
+        assertThat(job.resume.skills().get(0).items()).containsExactly("Kafka", "Java");
         assertThat(job.resume.experience().get(0).bullets()).containsExactly("Built payment APIs in Java");
         assertThat(job.resume.experience().get(1).company()).isEqualTo("Initech");
         assertThat(job.resume.removedByFactCheck()).hasSize(3);
@@ -173,7 +173,7 @@ class EndToEndTest {
         assertThat(store.jobs()).hasSize(1);
 
         assertThat(chat.send("What jobs do I have?")).isEqualTo("You have one job saved.");
-        assertThat(requests.getLast().toString()).contains("tool_result", "Acme");
+        assertThat(requests.get(requests.size() - 1).toString()).contains("tool_result", "Acme");
         assertThat(requests).allSatisfy(r -> {
             assertThat(r.path("model").asString()).isEqualTo("claude-opus-5-6");
             assertThat(r.path("output_config").path("effort").asString()).isEqualTo("medium");

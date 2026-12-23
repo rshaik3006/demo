@@ -5,7 +5,7 @@ resume to each job description, and fills in the application in a real browser w
 
 ## Run it
 
-You need [Java 21 or newer](https://adoptium.net) and a [Claude API key](https://platform.claude.com).
+You need [Java 17 or newer](https://adoptium.net) and a [Claude API key](https://platform.claude.com).
 
 - **Windows:** double-click `start.bat`.
 - **macOS or Linux:** run `sh start.sh` in this folder.

@@ -66,7 +66,7 @@ public class Claude {
         if (response == null || response.getResults().isEmpty()) {
             throw new IllegalStateException("Claude returned no answer. Please try again.");
         }
-        String reason = String.valueOf(response.getResults().getLast().getMetadata().getFinishReason());
+        String reason = String.valueOf(response.getResults().get(response.getResults().size() - 1).getMetadata().getFinishReason());
         boolean finished = reason.equals("end_turn") || allowPaused && reason.equals("pause_turn");
         if (!finished) {
             throw new IllegalStateException(switch (reason) {
