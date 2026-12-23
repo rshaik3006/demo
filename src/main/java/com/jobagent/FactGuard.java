@@ -13,10 +13,12 @@ import java.util.regex.Pattern;
 final class FactGuard {
     private static final Pattern NUMBER = Pattern.compile("\\d[\\d,.]*");
     private final String corpus;
+    private final List<String> jobTech;
     private final List<String> unsupportedTech;
 
     FactGuard(String profileJson, List<String> jobTechnologies) {
         this.corpus = profileJson.toLowerCase(Locale.ROOT);
+        this.jobTech = jobTechnologies.stream().filter(t -> !t.isBlank()).toList();
         this.unsupportedTech = jobTechnologies.stream().filter(t -> !t.isBlank() && !contains(corpus, t)).toList();
     }
 
@@ -55,6 +57,7 @@ final class FactGuard {
             }).toList();
             if (!kept.isEmpty()) skills.add(new SkillGroup(g.category(), kept));
         }
+        addMissedKeywords(skills, p);
         var experience = new ArrayList<Experience>();
         for (int i = 0; i < p.experience().size(); i++) {
             int index = i;
@@ -72,6 +75,24 @@ final class FactGuard {
         String letter = passes("Cover letter", d.coverLetter(), removed) ? d.coverLetter() : "";
         return new Result(new TailoredResume(headline, summary, skills, experience, projects, letter, d.changes(),
                 List.copyOf(removed)), removed);
+    }
+
+    /** Lists every skill of yours that the job names, since tracking systems often search for exact keywords. */
+    private void addMissedKeywords(List<SkillGroup> skills, Profile p) {
+        for (var group : p.skills()) {
+            for (String skill : group.items()) {
+                boolean wanted = jobTech.stream().anyMatch(t -> contains(skill.toLowerCase(Locale.ROOT), t));
+                if (!wanted || skills.stream().anyMatch(g -> g.items().stream().anyMatch(skill::equalsIgnoreCase))) {
+                    continue;
+                }
+                int i = 0;
+                while (i < skills.size() && !skills.get(i).category().equalsIgnoreCase(group.category())) i++;
+                if (i == skills.size()) skills.add(new SkillGroup(group.category(), List.of()));
+                var items = new ArrayList<>(skills.get(i).items());
+                items.add(skill);
+                skills.set(i, new SkillGroup(skills.get(i).category(), List.copyOf(items)));
+            }
+        }
     }
 
     private boolean passes(String what, String text, List<String> removed) {

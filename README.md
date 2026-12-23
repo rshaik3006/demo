@@ -5,14 +5,14 @@ resume to each job description, and fills in the application in a real browser w
 
 ## Run it
 
-You need Java 21+, Maven, and a Claude API key from https://platform.claude.com.
+You need [Java 21 or newer](https://adoptium.net) and a [Claude API key](https://platform.claude.com).
 
-```bash
-export ANTHROPIC_API_KEY=...      # Windows PowerShell: $env:ANTHROPIC_API_KEY="..."
-mvn spring-boot:run
-```
+- **Windows:** double-click `start.bat`.
+- **macOS or Linux:** run `sh start.sh` in this folder.
 
-Open http://localhost:8080. The first browser action downloads Chromium, which takes a few minutes.
+The first run asks for the key and saves it in `.env`, which Git ignores. When you see "Started JobAgentApplication",
+open http://localhost:8080. The first browser action downloads Chromium, which takes a few minutes. Close the window or
+press Ctrl+C to stop.
 
 ## Use it
 
@@ -36,6 +36,12 @@ Open http://localhost:8080. The first browser action downloads Chromium, which t
 
 Search covers Greenhouse, Lever, Ashby, Workable and SmartRecruiters (`jobagent.search.domains`). Some sites, LinkedIn
 and Indeed among them, restrict automated tools and may limit your account; apply on the company's own page instead.
+
+## Resume format
+
+PDFs are made to be read by applicant tracking systems: one column, real text, standard headings, no tables, icons or
+images, and contact details in the body. Skills in your profile that the job names are always listed. A test reads
+the PDF back as plain text to check its order. Every system parses differently, so no format is guaranteed.
 
 ## Your data
 

@@ -111,7 +111,7 @@ public class ApiController {
     @ExceptionHandler(com.anthropic.errors.UnauthorizedException.class)
     ResponseEntity<Map<String, String>> badKey(RuntimeException e) {
         return ResponseEntity.status(502).body(Map.of("error",
-                "The Claude API rejected the key. Set ANTHROPIC_API_KEY and restart."));
+                "The Claude API rejected the key. Correct it in the .env file (or ANTHROPIC_API_KEY) and restart."));
     }
 
     @ExceptionHandler(Exception.class)
