@@ -94,7 +94,7 @@ public class ApplicationFiller {
         if (job.resume == null) throw new IllegalStateException("Tailor the resume for this job first.");
         if (job.url.isBlank()) throw new IllegalStateException("This job has no URL, so there is no form to open.");
         job.status = Status.FILLING;
-        job.message = "Filling in the application...";
+        job.message = "Filling in the application in a separate browser window. This can take a few minutes.";
         job.openQuestions = new ArrayList<>();
         store.saveJob(job);
         browser.submit(() -> run(job));
@@ -137,7 +137,7 @@ public class ApplicationFiller {
             BrowserService.settle(page);
         }
         job.status = Status.READY_TO_SUBMIT;
-        job.message = "Filled in. Review it in the browser window, then press Submit."
+        job.message = "Filled in. Switch to the browser window that opened, review the form, and press Submit there."
                 + (job.openQuestions.isEmpty() ? "" : " Some optional fields were left blank.");
         page.bringToFront();
     }

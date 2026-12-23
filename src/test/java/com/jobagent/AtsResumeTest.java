@@ -25,6 +25,13 @@ class AtsResumeTest {
     }
 
     @Test
+    void keepsRealNumbersAndCatchesInventedOnes() {
+        var guard = new FactGuard("Led migration of 20+ websites since 2019, saving 15%", List.of());
+        assertThat(guard.problems("Migrated 20+ websites and saved 15%")).isEmpty();
+        assertThat(guard.problems("Migrated 201 websites, saved 5%, since 20")).hasSize(2);
+    }
+
+    @Test
     void pdfReadsBackCompleteAndInOrder() throws Exception {
         var bullet = "Designed efficient workflows & offline-first APIs in C#, Java and Node.js, cutting failures by 40%";
         var roles = List.of(

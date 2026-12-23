@@ -109,7 +109,9 @@ public class JobService {
         job.resume = result.resume();
         renderer.render(profile, job.resume, job.analysis, store.jobDir(id));
         job.status = Status.TAILORED;
-        job.message = "Resume tailored to " + job.analysis.title() + " at " + job.analysis.company();
+        job.message = "Resume tailored to " + job.analysis.title() + " at " + job.analysis.company()
+                + ". Next, press Fill application. The company's form opens in a new browser window, and its Submit "
+                + "button is there.";
         store.saveJob(job);
         return job;
     }

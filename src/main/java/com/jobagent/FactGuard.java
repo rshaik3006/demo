@@ -28,12 +28,17 @@ final class FactGuard {
         var m = NUMBER.matcher(text);
         while (m.find()) {
             String n = m.group().replaceAll("[,.]+$", "");
-            if (!contains(corpus, n)) out.add("number \"" + n + "\" is not in the profile");
+            if (!hasNumber(n)) out.add("number \"" + n + "\" is not in the profile");
         }
         for (String t : unsupportedTech) {
             if (contains(text.toLowerCase(Locale.ROOT), t)) out.add("\"" + t + "\" is not in the profile");
         }
         return out;
+    }
+
+    /** Matches "20" in "20+", "20%" or "20k", but not in "120" or "2020". */
+    private boolean hasNumber(String n) {
+        return Pattern.compile("(?<!\\d)" + Pattern.quote(n) + "(?!\\d)").matcher(corpus).find();
     }
 
     boolean knowsSkill(String skill) { return contains(corpus, skill); }
