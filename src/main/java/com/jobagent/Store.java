@@ -63,6 +63,13 @@ public class Store {
         write(dir.resolve("answers.json"), all);
     }
 
+    public synchronized Exclusions exclusions() {
+        return read(dir.resolve("exclusions.json"), Exclusions.class)
+                .orElseGet(() -> new Exclusions(List.of(), List.of()));
+    }
+
+    public synchronized void saveExclusions(Exclusions e) { write(dir.resolve("exclusions.json"), e); }
+
     public synchronized List<Job> jobs() {
         Path root = dir.resolve("jobs");
         if (!Files.isDirectory(root)) return List.of();

@@ -29,7 +29,8 @@ public final class Model {
 
     public record JobAnalysis(String company, String title, String location, String summary,
                               List<String> mustHaves, List<String> technologies, int matchScore,
-                              List<String> strengths, List<String> gaps) {}
+                              List<String> strengths, List<String> gaps, String parentCompany,
+                              String industry, String exclusionMatch) {}
 
     /** What Claude writes. Employers, titles and dates are not here: code copies them from the profile. */
     public record TailoredDraft(String headline, String summary, List<SkillGroup> skills,

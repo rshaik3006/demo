@@ -2,6 +2,7 @@ package com.jobagent;
 
 import com.jobagent.Model.*;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -47,6 +48,29 @@ public class AgentTools {
     public String saveAnswer(String question, String answer) {
         store.saveAnswer(question, answer);
         return "Saved.";
+    }
+
+    @Tool(description = "List companies and industries the user never wants to apply to.")
+    public Exclusions getDoNotApplyList() { return store.exclusions(); }
+
+    @Tool(description = "Add companies or industries the user does not want to apply to. Subsidiaries and brands of "
+            + "a listed company are covered too. Only add what the user asked for.")
+    public Exclusions addToDoNotApplyList(List<String> companies, List<String> industries) {
+        var now = store.exclusions();
+        store.saveExclusions(new Exclusions(join(now.companies(), companies), join(now.industries(), industries)));
+        return store.exclusions();
+    }
+
+    @Tool(description = "Remove one entry from the do-not-apply list, only when the user asks.")
+    public Exclusions removeFromDoNotApplyList(String entry) {
+        var now = store.exclusions();
+        store.saveExclusions(new Exclusions(now.companies().stream().filter(c -> !c.equalsIgnoreCase(entry)).toList(),
+                now.industries().stream().filter(i -> !i.equalsIgnoreCase(entry)).toList()));
+        return store.exclusions();
+    }
+
+    private static List<String> join(List<String> a, List<String> b) {
+        return Stream.concat(a.stream(), b == null ? Stream.empty() : b.stream()).toList();
     }
 
     @Tool(description = "Search the web for open job postings that fit the user's profile. Takes a minute or so.")

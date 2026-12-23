@@ -58,6 +58,13 @@ label{display:block;margin-top:10px}
     <div id="jobs"></div>
   </section>
   <section>
+    <h2>Do not apply</h2>
+    <p class="dim small">One per line. A company also covers its subsidiaries and brands.</p>
+    <form id="exclude"><label>Companies<textarea id="exCompanies" rows="4"></textarea></label>
+    <label>Industries<textarea id="exIndustries" rows="2"></textarea></label>
+    <div class="row"><button>Save list</button></div></form>
+  </section>
+  <section>
     <h2>Answers for every application</h2>
     <p class="dim small">These are never guessed. Blank ones are left for you on the form.</p>
     <div id="answers"></div>
@@ -91,6 +98,15 @@ async function loadProfile() {
     ...p.skills.map(g => el('div', { className: 'small', textContent: g.category + ': ' + g.items.join(', ') })),
   ].filter(Boolean) : [el('p', { className: 'dim', textContent: 'Import your resume to begin.' })]));
 }
+
+async function loadExclusions() {
+  const x = await api('/exclusions');
+  $('exCompanies').value = x.companies.join('\n'); $('exIndustries').value = x.industries.join('\n');
+}
+$('exclude').onsubmit = e => { e.preventDefault(); busy(e.submitter, 'Saving...', async () => {
+  await api('/exclusions', { method: 'PUT', json: { companies: $('exCompanies').value.split('\n'), industries: $('exIndustries').value.split('\n') } });
+  await loadExclusions();
+}); };
 
 async function loadAnswers() {
   $('answers').replaceChildren(...(await api('/answers')).map(answerRow));
@@ -141,7 +157,7 @@ $('chat').onsubmit = e => {
   $('say').value = ''; say('me', text); const wait = say('it', 'Working...');
   busy(e.submitter ?? e.target.querySelector('button'), 'Working...', async () => {
     try { wait.textContent = (await api('/chat', { json: { text } })).text; } catch (x) { wait.remove(); $('say').value = text; throw x; }
-    await Promise.all([loadJobs(true), loadProfile(), loadAnswers()]);
+    await Promise.all([loadJobs(true), loadProfile(), loadAnswers(), loadExclusions()]);
   });
 };
 $('say').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!$('chat').querySelector('button').disabled) $('chat').requestSubmit(); } };
@@ -154,7 +170,7 @@ $('resume').onchange = async () => {
   $('resume').value = ''; loadProfile();
 };
 $('saveRaw').onclick = e => busy(e.target, 'Saving...', async () => { await api('/profile', { method: 'PUT', json: JSON.parse($('raw').value) }); await loadProfile(); });
-Promise.all([loadProfile(), loadAnswers(), loadJobs(true)]).catch(e => $('error').textContent = e.message);
+Promise.all([loadProfile(), loadAnswers(), loadExclusions(), loadJobs(true)]).catch(e => $('error').textContent = e.message);
 setInterval(() => loadJobs().catch(() => {}), 3000);
 </script>
 </body>

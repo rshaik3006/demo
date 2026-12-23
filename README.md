@@ -18,9 +18,10 @@ Open http://localhost:8080. The first browser action downloads Chromium, which t
 
 1. Import your resume, then describe your current responsibilities and technologies.
 2. Fill in "Answers for every application" (work authorization, salary, notice period and so on).
-3. Ask the agent, for example "Find remote senior Java roles in Canada", or paste a job URL.
-4. Tell it to apply. It tailors the resume and fills in the form.
-5. Check the form in the browser window and press Submit. Then click "I submitted it".
+3. List companies or industries to avoid under "Do not apply", or tell the agent. Those jobs are refused.
+4. Ask the agent, for example "Find remote senior Java roles in Canada", or paste a job URL.
+5. Tell it to apply. It tailors the resume and fills in the form.
+6. Check the form in the browser window and press Submit. Then click "I submitted it".
 
 ## What it will not do
 

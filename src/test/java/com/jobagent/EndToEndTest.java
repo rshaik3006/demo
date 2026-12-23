@@ -1,6 +1,7 @@
 package com.jobagent;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.jobagent.Model.*;
 import com.sun.net.httpserver.HttpServer;
@@ -79,7 +80,8 @@ class EndToEndTest {
         Object value;
         if (schema.contains("matchScore")) {
             value = new JobAnalysis("Acme", "Backend Engineer", "Remote", "APIs", List.of("Java"),
-                    List.of("Java", "Kafka", "Rust"), 80, List.of("Java"), List.of("Rust"));
+                    List.of("Java", "Kafka", "Rust"), 80, List.of("Java"), List.of("Rust"),
+                    "Umbrella Group", "Software", "");
         } else if (schema.contains("coverLetter")) {
             value = new TailoredDraft("Backend Engineer", "Java engineer working with Kafka.",
                     List.of(new SkillGroup("Core", List.of("Kafka", "Java", "Rust"))),
@@ -159,6 +161,14 @@ class EndToEndTest {
         assertThat(onPage(job, "sal.value + ok.checked")).isEqualTo("false");
         assertThat(job.openQuestions).containsExactlyInAnyOrder("Desired salary", "I certify that this is true");
         assertThat(submissions).hasValue(0);
+
+        // Growing the list later also blocks a job that is already saved, here through its parent company.
+        store.saveExclusions(new Exclusions(List.of("Umbrella"), List.of()));
+        String id = job.id;
+        assertThatThrownBy(() -> filler.start(id)).hasMessageContaining("do-not-apply");
+        assertThatThrownBy(() -> jobs.tailor(id)).hasMessageContaining("do-not-apply");
+        assertThatThrownBy(() -> jobs.add(base + "/job", null)).hasMessageContaining("Umbrella");
+        assertThat(store.jobs()).hasSize(1);
 
         assertThat(chat.send("What jobs do I have?")).isEqualTo("You have one job saved.");
         assertThat(requests.getLast().toString()).contains("tool_result", "Acme");

@@ -60,6 +60,12 @@ public class ApiController {
     @PostMapping("/answers")
     void saveAnswer(@RequestBody Answer a) { store.saveAnswer(a.question(), a.answer()); }
 
+    @GetMapping("/exclusions")
+    Exclusions exclusions() { return store.exclusions(); }
+
+    @PutMapping("/exclusions")
+    void saveExclusions(@RequestBody Exclusions exclusions) { store.saveExclusions(exclusions); }
+
     @PostMapping("/chat")
     Text chat(@RequestBody Text message) { return new Text(chat.send(message.text())); }
 
