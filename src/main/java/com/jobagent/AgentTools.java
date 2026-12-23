@@ -23,11 +23,12 @@ public class AgentTools {
     }
 
     public record JobSummary(String id, String company, String title, String url, int matchScore, List<String> gaps,
+                             WorkArrangement workArrangement, Fit openToRequiredCountry, String employmentType,
                              Status status, String message, List<String> openQuestions) {
         static JobSummary of(Job j) {
             var a = j.analysis;
-            return new JobSummary(j.id, a.company(), a.title(), j.url, a.matchScore(), a.gaps(), j.status, j.message,
-                    j.openQuestions);
+            return new JobSummary(j.id, a.company(), a.title(), j.url, a.matchScore(), a.gaps(), a.workArrangement(),
+                    a.countryFit(), a.employmentType(), j.status, j.message, j.openQuestions);
         }
     }
 
@@ -71,6 +72,15 @@ public class AgentTools {
 
     private static List<String> join(List<String> a, List<String> b) {
         return Stream.concat(a.stream(), b == null ? Stream.empty() : b.stream()).toList();
+    }
+
+    @Tool(description = "Read the rules every job must meet: remote only or not, and the required country.")
+    public Preferences getJobPreferences() { return store.preferences(); }
+
+    @Tool(description = "Change the rules every job must meet, only when the user asks. Empty country means any.")
+    public Preferences setJobPreferences(boolean remoteOnly, String country) {
+        store.savePreferences(new Preferences(remoteOnly, country));
+        return store.preferences();
     }
 
     @Tool(description = "Search the web for open job postings that fit the user's profile. Takes a minute or so.")

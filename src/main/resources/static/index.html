@@ -58,6 +58,13 @@ label{display:block;margin-top:10px}
     <div id="jobs"></div>
   </section>
   <section>
+    <h2>Job preferences</h2>
+    <p class="dim small">Jobs that break these are refused. Full-time, part-time and contract are all included.</p>
+    <form id="prefs"><label><input type="checkbox" id="remote" style="width:auto"> Remote only</label>
+    <label>Open to people working in<input id="country" placeholder="Any country"></label>
+    <div class="row"><button>Save preferences</button></div></form>
+  </section>
+  <section>
     <h2>Do not apply</h2>
     <p class="dim small">One per line. A company also covers its subsidiaries and brands.</p>
     <form id="exclude"><label>Companies<textarea id="exCompanies" rows="4"></textarea></label>
@@ -99,6 +106,10 @@ async function loadProfile() {
   ].filter(Boolean) : [el('p', { className: 'dim', textContent: 'Import your resume to begin.' })]));
 }
 
+async function loadPreferences() { const p = await api('/preferences'); $('remote').checked = p.remoteOnly; $('country').value = p.country; }
+$('prefs').onsubmit = e => { e.preventDefault(); busy(e.submitter, 'Saving...', async () => {
+  await api('/preferences', { method: 'PUT', json: { remoteOnly: $('remote').checked, country: $('country').value } }); await loadPreferences();
+}); };
 async function loadExclusions() {
   const x = await api('/exclusions');
   $('exCompanies').value = x.companies.join('\n'); $('exIndustries').value = x.industries.join('\n');
@@ -131,6 +142,7 @@ function jobCard(j) {
     b.onclick = () => busy(b, label, async () => { await api('/jobs/' + j.id + path, { method: 'POST' }); await loadJobs(true); });
     return b;
   };
+  const unclear = [!['REMOTE', 'HYBRID', 'ONSITE'].includes(a.workArrangement) && 'whether it is remote', j.checkedCountry && a.countryFit === 'UNCLEAR' && 'whether it is open to ' + j.checkedCountry].filter(Boolean);
   const pdf = (name, text) => el('a', { className: 'btn', href: `/api/jobs/${j.id}/${name}.pdf`, target: '_blank', textContent: text });
   const more = el('details', {}, el('summary', { textContent: 'Match details' }), el('p', { textContent: a.summary }),
     el('strong', { textContent: 'Strengths' }), list(a.strengths), el('strong', { textContent: 'Gaps' }), list(a.gaps));
@@ -139,8 +151,9 @@ function jobCard(j) {
     if (j.resume.removedByFactCheck.length) more.append(el('strong', { textContent: 'Removed by the fact check' }), list(j.resume.removedByFactCheck));
   }
   return el('article', { className: 'job' },
-    el('header', {}, el('div', {}, el('h3', { textContent: a.title }), el('div', { className: 'dim', textContent: [a.company, a.location].filter(Boolean).join(', ') })),
+    el('header', {}, el('div', {}, el('h3', { textContent: a.title }), el('div', { className: 'dim', textContent: [a.company, a.location, a.employmentType].filter(Boolean).join(', ') })),
       el('div', {}, el('strong', { textContent: a.matchScore + '% match' }), el('div', { className: 'small', textContent: STATUS[j.status] }))),
+    unclear.length ? el('p', { className: 'bad', textContent: 'The posting does not clearly say ' + unclear.join(' or ') + '. Check before you apply.' }) : null,
     j.message ? el('p', { className: j.status === 'FAILED' ? 'bad' : '', textContent: j.message }) : null,
     ...j.openQuestions.map(q => answerRow({ question: q, answer: '' })),
     el('div', { className: 'row' },
@@ -157,7 +170,7 @@ $('chat').onsubmit = e => {
   $('say').value = ''; say('me', text); const wait = say('it', 'Working...');
   busy(e.submitter ?? e.target.querySelector('button'), 'Working...', async () => {
     try { wait.textContent = (await api('/chat', { json: { text } })).text; } catch (x) { wait.remove(); $('say').value = text; throw x; }
-    await Promise.all([loadJobs(true), loadProfile(), loadAnswers(), loadExclusions()]);
+    await Promise.all([loadJobs(true), loadProfile(), loadAnswers(), loadExclusions(), loadPreferences()]);
   });
 };
 $('say').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!$('chat').querySelector('button').disabled) $('chat').requestSubmit(); } };
@@ -170,7 +183,7 @@ $('resume').onchange = async () => {
   $('resume').value = ''; loadProfile();
 };
 $('saveRaw').onclick = e => busy(e.target, 'Saving...', async () => { await api('/profile', { method: 'PUT', json: JSON.parse($('raw').value) }); await loadProfile(); });
-Promise.all([loadProfile(), loadAnswers(), loadExclusions(), loadJobs(true)]).catch(e => $('error').textContent = e.message);
+Promise.all([loadProfile(), loadAnswers(), loadExclusions(), loadPreferences(), loadJobs(true)]).catch(e => $('error').textContent = e.message);
 setInterval(() => loadJobs().catch(() => {}), 3000);
 </script>
 </body>

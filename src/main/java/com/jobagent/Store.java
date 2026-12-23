@@ -29,10 +29,12 @@ public class Store {
 
     private final Path dir;
     private final JsonMapper json;
+    private final Preferences defaults;
 
     public Store(Settings settings, JsonMapper json) {
         this.dir = settings.dataDir().toAbsolutePath().normalize();
         this.json = json;
+        this.defaults = settings.preferences();
     }
 
     public Path dir() { return dir; }
@@ -69,6 +71,19 @@ public class Store {
     }
 
     public synchronized void saveExclusions(Exclusions e) { write(dir.resolve("exclusions.json"), e); }
+
+    public synchronized Preferences preferences() {
+        return read(dir.resolve("preferences.json"), Preferences.class).orElse(defaults);
+    }
+
+    public synchronized void savePreferences(Preferences p) { write(dir.resolve("preferences.json"), p); }
+
+    /** Every rule a saved job must still meet before it is tailored or filled in. */
+    public void checkAllowed(Job job) {
+        var exclusions = exclusions();
+        exclusions.check(exclusions.match(job.analysis));
+        preferences().check(job);
+    }
 
     public synchronized List<Job> jobs() {
         Path root = dir.resolve("jobs");

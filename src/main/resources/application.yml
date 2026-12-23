@@ -19,6 +19,9 @@ jobagent:
   effort: medium       # low | medium | high | xhigh | max
   max-tokens: 16000
   allow-private-urls: false
+  preferences:         # starting values; change them in the app
+    remote-only: true
+    country: Canada
   browser:
     headless: false    # must stay visible: you review the form and press Submit
     executable-path: ${JOBAGENT_CHROMIUM:}

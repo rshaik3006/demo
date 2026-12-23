@@ -89,7 +89,7 @@ public class ApplicationFiller {
     public synchronized Job start(String jobId) {
         var job = store.job(jobId);
         store.requireProfile();
-        store.exclusions().check(store.exclusions().match(job.analysis)); // the list may have grown since it was saved
+        store.checkAllowed(job); // the rules may have changed since it was saved
         if (job.status == Status.FILLING) return job;
         if (job.resume == null) throw new IllegalStateException("Tailor the resume for this job first.");
         if (job.url.isBlank()) throw new IllegalStateException("This job has no URL, so there is no form to open.");

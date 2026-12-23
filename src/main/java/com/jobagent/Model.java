@@ -30,7 +30,11 @@ public final class Model {
     public record JobAnalysis(String company, String title, String location, String summary,
                               List<String> mustHaves, List<String> technologies, int matchScore,
                               List<String> strengths, List<String> gaps, String parentCompany,
-                              String industry, String exclusionMatch) {}
+                              String industry, String exclusionMatch,
+                              WorkArrangement workArrangement, Fit countryFit, String employmentType) {}
+
+    public enum WorkArrangement { REMOTE, HYBRID, ONSITE, UNCLEAR }
+    public enum Fit { YES, NO, UNCLEAR }
 
     /** What Claude writes. Employers, titles and dates are not here: code copies them from the profile. */
     public record TailoredDraft(String headline, String summary, List<SkillGroup> skills,
@@ -49,6 +53,7 @@ public final class Model {
         public String url;
         public String description;
         public JobAnalysis analysis;
+        public String checkedCountry = "";
         public TailoredResume resume;
         public Status status = Status.SAVED;
         public String message = "";

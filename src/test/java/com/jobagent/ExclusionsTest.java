@@ -2,7 +2,7 @@ package com.jobagent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.jobagent.Model.JobAnalysis;
+import com.jobagent.Model.*;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,7 +11,7 @@ class ExclusionsTest {
 
     private static JobAnalysis job(String company, String parent, String industry, String match) {
         return new JobAnalysis(company, "Dev", "", "", List.of(), List.of(), 50, List.of(), List.of(), parent, industry,
-                match);
+                match, WorkArrangement.REMOTE, Fit.YES, "");
     }
 
     @Test

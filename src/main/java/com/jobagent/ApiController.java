@@ -66,6 +66,12 @@ public class ApiController {
     @PutMapping("/exclusions")
     void saveExclusions(@RequestBody Exclusions exclusions) { store.saveExclusions(exclusions); }
 
+    @GetMapping("/preferences")
+    Preferences preferences() { return store.preferences(); }
+
+    @PutMapping("/preferences")
+    void savePreferences(@RequestBody Preferences preferences) { store.savePreferences(preferences); }
+
     @PostMapping("/chat")
     Text chat(@RequestBody Text message) { return new Text(chat.send(message.text())); }
 

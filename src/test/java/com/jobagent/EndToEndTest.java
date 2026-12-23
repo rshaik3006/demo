@@ -81,7 +81,8 @@ class EndToEndTest {
         if (schema.contains("matchScore")) {
             value = new JobAnalysis("Acme", "Backend Engineer", "Remote", "APIs", List.of("Java"),
                     List.of("Java", "Kafka", "Rust"), 80, List.of("Java"), List.of("Rust"),
-                    "Umbrella Group", "Software", "");
+                    "Umbrella Group", "Software", "",
+                    WorkArrangement.REMOTE, Fit.YES, "Contract");
         } else if (schema.contains("coverLetter")) {
             value = new TailoredDraft("Backend Engineer", "Java engineer working with Kafka.",
                     List.of(new SkillGroup("Core", List.of("Kafka", "Java", "Rust"))),
@@ -131,6 +132,7 @@ class EndToEndTest {
     void tailorsFillsAndStopsBeforeSubmit() throws Exception {
         profiles.importResume("cv.txt", "Sam Lee, engineer".getBytes());
         var job = jobs.add(base + "/job", null);
+        assertThat(requests.getLast().toString()).contains("Required country: Canada");
         assertThat(job.description).contains("Java, Kafka and Rust");
 
         job = jobs.tailor(job.id);
